@@ -1,40 +1,34 @@
-const http = require("http");
-const fs = require("fs/promises");
-const path = require("path");
+const express = require("express");
+const fetch = require("node-fetch");
 
-// constents ---
+const app = express();
 const PORT = 3000;
+const API_KEY = "yRem67V8H9t5E2Hqq5Z3GTMAN";
+const url = `http://www.ctabustracker.com/bustime/api/v2/getvehicles?key=${API_KEY}&rt=22&format=json`;
 
-const allowedRoutes = {
-  "/": "index.html",
-};
+// add CORS middleware to all routes
+app.use(enableCORS)
+// serve static files ---
+app.use(express.static("public"));
 
-const mimeType = {
-  ".html": "text/html",
-  ".css": "text/css",
-  ".bmp": "image/bmp"
-};
+app.get("/api/buses", async (req, res) => {
+  try {
+    const responce = await fetch(url);
+    const data = await responce.json();
 
-// helper function ---
+    // send json data back to the front
+    res.json(data)
+  } catch (err) {
+    console.log(err);
+  }
+});
 
-// middlewares ---
-function sendResponce(res, statusCode, type, data) {
-  res.writeHead(statusCode, { "content-type": type });
-  res.end(data);
+app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`))
+
+// middleware ---
+function enableCORS(req, res, next) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  next()
 }
-
-// server ---
-http
-  .createServer(async (req, res) => {
-    if (req.method === "GET") {
-      const file = allowedRoutes[req.url] || req.url.slice(1);
-      const type = mimeType[path.extname(file)] || "text/plain";
-      try {
-        const data = await fs.readFile(path.join(__dirname, "public", file));
-        sendResponce(res, 200, type, data);
-      } catch (err) {
-        sendResponce(res, 404, "text/plain", "404 - page not found");
-      }
-    }
-  })
-  .listen(PORT, () => console.log(`server is running on http://localhost:${PORT}`));
